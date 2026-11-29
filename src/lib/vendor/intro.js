@@ -1,15 +1,18 @@
 // Opening intro: drift through space toward a small glowing Earth, it fills the screen with light,
 // then the light falls away onto the hero globe and the member pins light up (see style.css).
 // Only runs when the <head> script turned it on (html.intro). Click, tap, scroll or any key skips it.
+//
+// Vendored side-effect module: imported (after earth.js) only once the #intro DOM is mounted. Reads the shared
+// Earth and the hero globe's ending view off window (window.earth / window.heroGlobe).
 (function () {
   const root = document.documentElement, ov = document.getElementById('intro');
   if (!root.classList.contains('intro') || !ov) return;
 
-  // Three layers: stars at the back, the Earth (WebGL, assets/earth.js) in the middle, the flash of light on top
+  // Three layers: stars at the back, the Earth (WebGL, earth.js) in the middle, the flash of light on top
   const cv = ov.querySelector('canvas'), ctx = cv.getContext('2d');
   const ecv = document.createElement('canvas'), fcv = document.createElement('canvas'), fctx = fcv.getContext('2d');
   cv.after(ecv, fcv);
-  const globe = earth.renderer(ecv);
+  const globe = window.earth.renderer(ecv);
   const LAND = 2.65; // seconds from the start of the approach until the hero shows through
   let w, h, dpr, t0, last, raf, done = false, ready = !globe; // without WebGL: a plain blue ball, straight away
 
@@ -63,7 +66,7 @@
       const r = 14 / d;
       if (globe) {
         // Turning a little faster than the hero globe, and ending on exactly the view the hero shows
-        const v = typeof heroGlobe !== 'undefined' && heroGlobe.view ? heroGlobe.view() : { spin: .26, tilt: .38 };
+        const v = window.heroGlobe && window.heroGlobe.view ? window.heroGlobe.view() : { spin: .26, tilt: .38 };
         ecv.style.opacity = clamp(t / .4);
         globe.draw(v.spin + .5 * Math.pow(1 - clamp(t / LAND), 2), v.tilt, r * dpr);
       } else {
@@ -107,10 +110,10 @@
     clearTimeout(cap);
     cap = setTimeout(land, LAND * 1000 + 400); // in case animation frames are paused (e.g. tab opened in the background)
   };
-  // Start the approach once the surface is in, the web fonts are loaded and the page content is laid out (index.html),
+  // Start the approach once the surface is in, the web fonts are loaded and the page content is laid out,
   // so none of them interrupts the flight
   const rendered = new Promise(ok => addEventListener('page-rendered', ok, { once: true }));
-  const surface = globe ? earth.load().then(s => { if (!done) { globe.ready(s); globe.draw(0, .38, 14 * dpr); } }) : null; // (plus one hidden draw, so the first frame of the flight is quick)
+  const surface = globe ? window.earth.load().then(s => { if (!done) { globe.ready(s); globe.draw(0, .38, 14 * dpr); } }) : null; // (plus one hidden draw, so the first frame of the flight is quick)
   Promise.all([surface, rendered, document.fonts?.ready]).then(() => { document.body.offsetHeight; done || go(); }, land); // (offsetHeight: lay out now, not in the first frame of the flight)
   ecv.style.opacity = 0;
   raf = requestAnimationFrame(frame);

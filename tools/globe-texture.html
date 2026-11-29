@@ -128,7 +128,7 @@ function paint(topo) {
 }
 
 const half = c => { const h = document.createElement('canvas'); h.width = c.width / 2; h.height = c.height / 2; h.getContext('2d').drawImage(c, 0, 0, h.width, h.height); return h; };
-window.done = fetch('../assets/data/land-50m.json').then(r => r.json()).then(topo => {
+window.done = fetch('../public/assets/data/land-50m.json').then(r => r.json()).then(topo => {
   const { tex, mask, cloud } = paint(topo);
   const files = [['surface-4096.webp', tex, 'image/webp', .9], ['surface-2048.webp', half(tex), 'image/webp', .9], ['land.webp', mask, 'image/webp', .9], ['clouds.webp', cloud, 'image/webp', .9]];
   return Promise.all(files.map(([name, c, type, q]) => new Promise(ok => c.toBlob(b => ok([name, b]), type, q)))).then(blobs => {

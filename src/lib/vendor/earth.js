@@ -1,8 +1,12 @@
 // The Earth shared by the opening intro (intro.js) and the hero globe (globe.js): the surface pictures and the WebGL code
 // that wraps them on a lit sphere. The pictures are painted from Natural Earth coastlines by tools/globe-texture.html
-// and saved in assets/img/earth/ (index.html starts loading the smaller ones right away).
-const earth = (function () {
-  const dir = 'assets/img/earth/';
+// and saved in public/assets/img/earth/ (index.html starts loading the smaller ones right away).
+//
+// Vendored for the React build: this is a side-effect module. Because a bare `const earth = …` would be
+// module-scoped (not global), it is attached to `window.earth` so globe.js / intro.js can read it. The texture
+// directory is an absolute URL so it resolves on any route (e.g. the /admin live preview), not just "/".
+window.earth = (function () {
+  const dir = '/assets/img/earth/';
   const img = name => { const i = new Image(); i.src = dir + name; return i.decode().then(() => i); };
   let surface;
   // Surface (2048 px wide), land / sea mask and clouds. surfaceBig() is the 4096 px one, for zooming in on bigger screens.
