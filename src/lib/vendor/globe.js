@@ -1,10 +1,14 @@
 // Hero globe: a slowly turning, lit Earth with the member pins on it.
-// The surface pictures and the WebGL drawing come from assets/earth.js (shared with the opening intro).
-// render.js puts the pins into #pins and calls heroGlobe.update(); this file moves them with the globe.
+// The surface pictures and the WebGL drawing come from src/lib/vendor/earth.js (shared with the opening intro).
+// The <Globe> React component puts the pins into #pins and calls window.heroGlobe.update(); this file moves them with the globe.
 // Drag to turn it; zoom with the + / − buttons, Ctrl (⌘) + scroll, a trackpad or two-finger pinch, or a double-click.
-// Zoomed in, dragging up and down shows the north and the south. It stops turning while a country label is open (.map.hold, set in render.js).
+// Zoomed in, dragging up and down shows the north and the south. It stops turning while a country label is open (.map.hold).
 // The canvas spans the full width of the screen so a zoomed-in globe can grow past its square.
-const heroGlobe = (function () {
+//
+// Vendored side-effect module: it runs on import and binds to #globe immediately, so it must be imported only
+// AFTER the <Globe> DOM is mounted (done in a useEffect). The result is attached to window.heroGlobe because a bare
+// `const heroGlobe = …` would be module-scoped, and intro.js / the component read it off window.
+window.heroGlobe = (function () {
   const stage = document.getElementById('globe');
   if (!stage) return { update() {} };
   const cv = stage.querySelector('canvas'), svg = stage.querySelector('svg'), map = stage.closest('.map');
@@ -13,7 +17,7 @@ const heroGlobe = (function () {
   const SPEED = -2 * Math.PI / 70; // one turn in 70 s; minus = the surface moves west to east, like the real Earth
   const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
   let spin = 15 * Math.PI / 180, tilt = TILT, zoom = 1, zoomTo = 1, pins = [], size = 0, cw = 0, ch = 0;
-  const gl = earth.renderer(cv), root = document.documentElement;
+  const gl = window.earth.renderer(cv), root = document.documentElement;
 
   // ---------- Pins ----------
   function placePins() {
@@ -56,7 +60,7 @@ const heroGlobe = (function () {
     if (visible || drag) requestAnimationFrame(frame); else last = 0;
   }
 
-  const moved = () => map.dispatchEvent(new Event('globe-move')); // closes an open country label (render.js)
+  const moved = () => map.dispatchEvent(new Event('globe-move')); // closes an open country label (<Globe>)
   const [zin, zout] = stage.querySelectorAll('.zoom button');
   function setZoom(z) {
     zoomTo = Math.max(1, Math.min(ZMAX, z));
@@ -121,20 +125,20 @@ const heroGlobe = (function () {
   if (!gl) stage.classList.add('flat'); // no WebGL: a plain shaded ball (style.css) with the pins still on it
   const api = {
     view: () => ({ spin, tilt }), // the opening intro ends on the same view
-    // Re-read the pins after render.js has drawn them
+    // Re-read the pins after the <Globe> component has drawn them
     update() {
       pins = [...svg.querySelectorAll('.pin-pos')].map(el => ({ el, lat: +el.dataset.lat, lon: +el.dataset.lon, shown: true }));
       placePins();
     }
   };
-  earth.load().then(s => {
+  window.earth.load().then(s => {
     gl?.ready(s);
     stage.classList.add('ready');
     // Bigger screens get the sharper surface for zooming in, once the intro is over and the pins are out
     if (!gl || innerWidth <= 700 || gl.maxTexture < 4096) return;
     new Promise(ok => root.classList.contains('intro') && !root.classList.contains('landed') ? addEventListener('intro-landed', ok, { once: true }) : ok())
       .then(() => new Promise(ok => setTimeout(ok, 3000)))
-      .then(earth.surfaceBig).then(img => gl.sharper(img)).catch(() => {});
+      .then(window.earth.surfaceBig).then(img => gl.sharper(img)).catch(() => {});
   }).catch(() => stage.classList.add('ready'));
   requestAnimationFrame(frame);
   return api;
