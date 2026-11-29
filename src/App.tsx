@@ -1,20 +1,24 @@
+import { Suspense, lazy } from 'react';
 import { Route, Routes } from 'react-router-dom';
 import { PublicPageLoader } from './components/public/PublicPageLoader';
-import { PreviewBridge } from './components/public/PreviewBridge';
 
-function PublicRoute() {
-  // Step 1: the still-static admin page previews this React page via /index.html?preview.
-  // (Removed in Step 2 once the admin renders <PublicPage> in-process.)
-  const preview = new URLSearchParams(location.search).has('preview');
-  return preview ? <PreviewBridge /> : <PublicPageLoader />;
-}
+// The admin is code-split so the public page never ships the editor (and vice-versa). The WebGL
+// globe is loaded on demand from inside <Globe>, so it only loads where the hero actually renders.
+const AdminApp = lazy(() => import('./components/admin/AdminApp'));
 
-// Single-page app. "/" (and any deep link / #hash) renders the public page; the admin page is a
-// separate static file at /admin in this step, so React does not route it yet.
+// Single-page app: "/" is the public page, "/admin" is the editor (with an in-process live preview).
 export default function App() {
   return (
     <Routes>
-      <Route path="/*" element={<PublicRoute />} />
+      <Route
+        path="/admin"
+        element={
+          <Suspense fallback={null}>
+            <AdminApp />
+          </Suspense>
+        }
+      />
+      <Route path="/*" element={<PublicPageLoader />} />
     </Routes>
   );
 }

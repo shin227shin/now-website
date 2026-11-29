@@ -50,6 +50,9 @@ input[type=checkbox]{width:auto;accent-color:var(--coral-d)}
 .seg button.on{background:var(--ink);color:#fff}
 .frame{flex:1;position:relative;overflow:hidden;margin:0 16px 16px;border-radius:10px;background:#fff;box-shadow:0 2px 10px rgba(0,0,0,.06)}
 .frame iframe{position:absolute;top:0;left:0;border:0;transform-origin:0 0;background:#fff}
+/* In-process live preview (renders <PublicPage> instead of an iframe). It is its own scroll
+   container so "scroll to section" works, and it is scaled to the chosen device width. */
+.frame .pv{position:absolute;top:0;left:0;transform-origin:0 0;background:#fff;overflow-y:auto;overflow-x:hidden}
 
 /* Sections */
 .sec{background:#fff;border-radius:12px;margin-bottom:16px;border:1px solid var(--line)}
