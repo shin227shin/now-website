@@ -50,7 +50,7 @@ body{counter-reset:sec}
   background:radial-gradient(900px 600px at 85% 0%,#2a2350 0%,transparent 60%),radial-gradient(800px 700px at 0% 60%,#1d2f55 0%,transparent 60%),linear-gradient(180deg,#0e1226 0%,#0a0c18 100%)}
 .map{position:relative;max-width:1280px;margin:0 auto;padding:0 24px}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
-/* Turning globe (assets/globe.js). The canvas and the pin layer span the full screen width (room for the glow and for zooming in)
+/* Turning globe (src/lib/vendor/globe.js). The canvas and the pin layer span the full screen width (room for the glow and for zooming in)
    and fade out at the top and bottom. */
 .globe{position:relative;width:min(800px,90vw,calc(100svh - 220px));min-width:280px;aspect-ratio:1;margin:28px auto 0;touch-action:pan-y;cursor:grab;user-select:none;-webkit-user-select:none}
 .globe.zoomed{touch-action:none}
