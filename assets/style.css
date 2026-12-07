@@ -336,3 +336,16 @@ html{scroll-behavior:smooth}
 .past-card .t{margin:6px 8px 8px;font-size:20px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
 @media(max-width:800px){.past-card{flex-basis:80%}}
 .past{background:#f5f5f3}
+/* Voices from members (Community): the same card as the past session slides, with a member photo on top */
+.voices{margin-top:96px}
+.voices h3{font-size:32px;font-weight:500;line-height:1.25;color:var(--ink)}
+.voices .past-grid{margin-top:32px}
+.voice-card{display:flex;flex-direction:column;overflow-wrap:anywhere}
+.voice-card img,.voice-noimg{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:center 22%;border-radius:12px;border:1px solid #eee}
+.voice-noimg{display:grid;place-items:center;font-size:64px;font-weight:700;color:#fff;background:linear-gradient(135deg,#2b3350,#5b6a9a)}
+.voice-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 8px 0}
+.voice-head .t{margin:0;min-width:0}
+.voice-head .who-li{flex:none}
+.voice-text{margin:10px 8px 18px;font-size:16px;line-height:1.65;color:var(--text);white-space:pre-line}
+.voice-card .who{margin-top:auto}
+@media(max-width:560px){.voices{margin-top:64px}.voices h3{font-size:26px}}

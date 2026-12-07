@@ -255,6 +255,24 @@ function renderPast(c, root) {
     `<div class="past-card"><a class="past-open" href="${esc(slideUrl(s.pdf))}" target="_blank" rel="noopener"><img src="${esc(slideUrl(s.thumb))}" alt="" loading="lazy"><div class="k">LEARN &amp; BUILD SESSION</div><div class="t">${esc(s.title)}</div></a>${who(s)}</div>`).join('');
 }
 
+// Voices from members (Community): photo, management level, name, comment, country and LinkedIn. Hidden when there are none.
+// Photos are stored inside the content as a small JPEG; only that or our own files are shown.
+const voicePhoto = u => /^(data:image\/jpeg;base64,|assets\/)/.test(u || '') ? u : '';
+function renderVoices(c, root) {
+  const $ = id => root.getElementById ? root.getElementById(id) : root.querySelector('#' + id);
+  const list = (c.voices || []).filter(v => v.name || v.comment);
+  $('voices').style.display = list.length ? '' : 'none';
+  const pin = '<svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+  $('voices-grid').innerHTML = list.map(v => {
+    const li = /^https:\/\//i.test(v.linkedin || '') ? v.linkedin : '';
+    const photo = voicePhoto(v.photo);
+    const pic = photo ? `<img src="${esc(photo)}" alt="${esc(v.name)}" loading="lazy">` : `<div class="voice-noimg">${esc([...(v.name || '?').trim()][0]?.toUpperCase() || '?')}</div>`;
+    const link = li ? `<a class="who-li" href="${esc(li)}" target="_blank" rel="noopener">Linkedin<svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></a>` : '';
+    const foot = v.country ? `<div class="who"><span class="who-country">${pin}${esc(v.country)}</span></div>` : '';
+    return `<div class="past-card voice-card">${pic}${v.level ? `<div class="k">${esc(v.level)}</div>` : ''}<div class="voice-head"><div class="t">${esc(v.name)}</div>${link}</div>${v.comment ? `<p class="voice-text">${esc(v.comment)}</p>` : ''}${foot}</div>`;
+  }).join('');
+}
+
 function renderPage(c, root = document) {
   const $ = id => root.getElementById ? root.getElementById(id) : root.querySelector('#' + id);
   const t = totals(c);
@@ -268,12 +286,15 @@ function renderPage(c, root = document) {
 
   renderMap(c);
   renderPast(c, root);
+  renderVoices(c, root);
   $('intro-title').textContent = h.introTitle;
   $('tagline').innerHTML = md(h.tagline);
   $('chips').innerHTML = c.countries.map(x =>
     `<span class="chip${x.count > 1 ? ' many' : ''}"><span>${esc(x.name)}</span><s>${String(Number(x.count) || 0).padStart(2, '0')}</s></span>`).join('');
 
-  const quotes = (c.quotes || []).filter(q => q.text);
+  // The pull quote is a stand-in: once "Voices from members" has someone, it is hidden
+  const hasVoices = (c.voices || []).some(v => v.name || v.comment);
+  const quotes = hasVoices ? [] : (c.quotes || []).filter(q => q.text);
   const showQuote = i => {
     const q = quotes[i % quotes.length];
     $('quote').innerHTML = `<div><q>${esc(q.text)}</q><small>— ${esc([q.name, q.country].filter(Boolean).join(', ').toUpperCase())}</small></div>`;
