@@ -3,6 +3,11 @@
 
 const DEFAULT_URL = '/data/default-content.json';
 const DEFAULT_PHOTO = 'assets/img/contact.jpg';
+const VOICE_LEVELS = ['New Associate', 'Assistant', 'Associate', 'Analyst', 'Senior Analyst', 'Consultant', 'Specialist', 'Team Lead',
+  'Associate Manager', 'Associate Principal', 'Manager', 'Principal', 'Senior Manager', 'Senior Principal',
+  'Associate Director', 'Principal Director', 'Managing Director (MD)'];
+// Drop-down choices; a level saved earlier that is not in the list stays selectable
+const levelOptions = cur => [['', '— Select —'], ...(cur && !VOICE_LEVELS.includes(cur) ? [[cur, cur]] : []), ...VOICE_LEVELS.map(l => [l, l])];
 const ZONES = ['Asia/Tokyo', 'Europe/Berlin', 'Europe/London', 'Europe/Lisbon', 'Asia/Kolkata', 'Asia/Singapore', 'Asia/Manila',
   'Australia/Sydney', 'Australia/Perth', 'Pacific/Auckland', 'Asia/Dubai', 'Africa/Johannesburg', 'Africa/Lagos', 'Africa/Nairobi',
   'America/New_York', 'America/Chicago', 'America/Los_Angeles', 'America/Sao_Paulo', 'UTC'];
@@ -91,6 +96,7 @@ async function loadContent() {
   return fetch(DEFAULT_URL, { cache: 'no-store' }).then(r => r.json());
 }
 function setContent(c, markSaved) {
+  c.voices ??= []; // older saved content has none
   c.pastSlides ??= clone(PAST_DEFAULT); // older saved content has none: start from the two original slides
   state = c;
   if (markSaved) savedText = JSON.stringify(content());
@@ -249,13 +255,19 @@ function countriesSection() {
     <div class="hint">Leave empty to count automatically.</div>`, 'countries-note');
 }
 
-function quotesSection() {
-  const items = state.quotes.map((q, i) => `<div class="item">${itemHead(q.name ? `${q.name}${q.country ? ', ' + q.country : ''}` : 'Quote', 'quotes', i)}
-    ${area('Quote', `quotes.${i}.text`, { rows: 2 })}
-    <div class="row">${text('Name', `quotes.${i}.name`)}${text('Country', `quotes.${i}.country`)}</div></div>`).join('');
-  return section('quotes', 'community', 'Member quotes', `${items}
-    <button type="button" class="add" data-act="add" data-list="quotes">+ Add quote</button>
-    <div class="hint">With more than one quote, they take turns every 8 seconds.</div>`);
+function voicesSection() {
+  const items = state.voices.map((v, i) => `<div class="item">${itemHead(v.name || 'Member', 'voices', i)}
+    <div class="slide-row"><div class="photo">${v.photo ? `<img src="${esc(/^(data:|https?:|\/)/.test(v.photo) ? v.photo : '/' + v.photo)}" alt="">` : '<div class="voice-ph">No photo</div>'}</div>
+      <div class="slide-f"><div class="btns">
+        <label class="btn">${v.photo ? 'Change photo' : 'Upload photo'}<input type="file" accept="image/*" data-voice-photo="${i}" hidden></label>
+        ${v.photo ? btn('voice-photo-none', 'voices', i, 'No photo', 'danger') : ''}</div></div></div>
+    <div class="row">${text('Name', `voices.${i}.name`)}${select('Management level', `voices.${i}.level`, levelOptions(v.level))}</div>
+    ${text('Country', `voices.${i}.country`, { list: 'country-names' })}
+    ${area('Comment', `voices.${i}.comment`, { rows: 3 })}
+    ${text('LinkedIn URL', `voices.${i}.linkedin`, { ph: 'https://www.linkedin.com/in/…', hint: 'Must start with https://' })}</div>`).join('');
+  return section('voices', 'voices', 'Voices from members', `${items}
+    <button type="button" class="add" data-act="add" data-list="voices">+ Add member</button>
+    <div class="hint">Shown as cards under the founding story. Only the name or the comment is needed: photo, LinkedIn, country and level can be left empty. Photos are cropped to a square and made smaller automatically. Until the first member is added, the site shows the founding quote from Vangelis here instead. More than three? The cards scroll sideways.</div>`);
 }
 
 function activitiesSection() {
@@ -378,7 +390,7 @@ function renderEditor() {
   const ed = $('editor');
   const top = ed.scrollTop;
   const closed = [...ed.querySelectorAll('details:not([open])')].map(d => d.id);
-  ed.innerHTML = headerSection() + countriesSection() + activitiesSection() + scheduleSection() + quotesSection() + slidesSection() + joinSection();
+  ed.innerHTML = headerSection() + countriesSection() + activitiesSection() + scheduleSection() + voicesSection() + slidesSection() + joinSection();
   closed.forEach(id => $(id)?.removeAttribute('open'));
   ed.scrollTop = top;
   $('photo-file').addEventListener('change', uploadPhoto);
@@ -417,7 +429,7 @@ function renderLive() {
 // ---------- Editing ----------
 const NEW = {
   countries: () => ({ name: '', count: 1 }),
-  quotes: () => ({ text: '', name: '', country: '' }),
+  voices: () => ({ name: '', level: '', country: '', comment: '', photo: '', linkedin: '' }),
   activities: () => ({ id: 'activity-' + Date.now(), icon: 'terminal', title: 'New activity', sub: '', body: '' }),
   schedule: () => ({ id: 'session-' + Date.now(), label: 'NEW SESSION', date: new Date(Date.now() + 9 * 3600000 + 7 * 86400000).toISOString().slice(0, 10), startJST: '20:00', durationMin: 45, repeatEveryDays: null }),
   timeZones: () => ({ tz: 'Europe/London', label: 'auto' }),
@@ -496,6 +508,7 @@ $('editor').addEventListener('click', e => {
     }
     case 'photo-default': state.join.contact.photo = DEFAULT_PHOTO; break;
     case 'photo-none': state.join.contact.photo = ''; break;
+    case 'voice-photo-none': state.voices[i].photo = ''; break;
   }
   renderEditor();
   changed();
@@ -557,24 +570,41 @@ $('editor').addEventListener('change', async e => {
   }
 });
 
-// Photo upload: crop to a square, shrink to 400 px, store inside the content as a JPEG
-function uploadPhoto(e) {
+// Photo upload: crop to a square, shrink, store inside the content as a JPEG
+function cropSquare(file, size, quality) {
+  return new Promise((ok, no) => {
+    const img = new Image();
+    img.onload = () => {
+      const side = Math.min(img.width, img.height);
+      const cv = document.createElement('canvas');
+      cv.width = cv.height = size;
+      cv.getContext('2d').drawImage(img, (img.width - side) / 2, (img.height - side) / 2, side, side, 0, 0, size, size);
+      URL.revokeObjectURL(img.src);
+      ok(cv.toDataURL('image/jpeg', quality));
+    };
+    img.onerror = () => no(new Error('Could not read that image.'));
+    img.src = URL.createObjectURL(file);
+  });
+}
+async function uploadPhoto(e) {
   const file = e.target.files[0];
   if (!file) return;
-  const img = new Image();
-  img.onload = () => {
-    const size = Math.min(img.width, img.height);
-    const cv = document.createElement('canvas');
-    cv.width = cv.height = 400;
-    cv.getContext('2d').drawImage(img, (img.width - size) / 2, (img.height - size) / 2, size, size, 0, 0, 400, 400);
-    state.join.contact.photo = cv.toDataURL('image/jpeg', 0.85);
-    URL.revokeObjectURL(img.src);
+  try {
+    state.join.contact.photo = await cropSquare(file, 400, 0.85);
     renderEditor();
     changed();
-  };
-  img.onerror = () => toast('Could not read that image.', true);
-  img.src = URL.createObjectURL(file);
+  } catch (err) { toast(err.message, true); }
 }
+// A member photo (Voices from members): 360 px keeps each one around 30 KB
+$('editor').addEventListener('change', async e => {
+  const el = e.target, file = el.files?.[0], i = el.dataset?.voicePhoto;
+  if (!file || i === undefined) return;
+  try {
+    state.voices[Number(i)].photo = await cropSquare(file, 360, 0.82);
+    renderEditor();
+    changed();
+  } catch (err) { toast(err.message, true); el.value = ''; }
+});
 
 // ---------- Top bar ----------
 $('btn-save').addEventListener('click', save);

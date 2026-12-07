@@ -127,3 +127,4 @@ dialog form{text-align:right}
 .slide-thumb{width:120px;aspect-ratio:16/9;object-fit:cover;border-radius:6px;border:1px solid #ddd;flex:none}
 .slide-f{flex:1;min-width:0}
 .slide-f .btns{display:flex;gap:8px;flex-wrap:wrap;margin-top:8px}
+.voice-ph{width:72px;height:72px;border-radius:50%;display:grid;place-items:center;text-align:center;font-size:11px;color:#999;background:#f0f0ee;border:1px dashed #ccc}
