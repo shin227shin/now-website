@@ -227,6 +227,13 @@ html.intro.landed .pin-g{animation:pin-on .7s cubic-bezier(.2,.9,.3,1.4) both;an
 .contact .loc{margin-top:6px;display:flex;align-items:center;gap:6px;font-size:15px;color:var(--muted)}
 .contact .loc svg{width:15px;height:15px;stroke:var(--muted);fill:none;stroke-width:2}
 .btn{display:inline-block;margin-top:16px;padding:10px 24px;border-radius:6px;background:var(--ink);color:#fff;font-size:14px;font-weight:500}
+.free{display:grid;grid-template-columns:1fr 1fr;gap:14px;margin-top:28px}
+.free-item{display:flex;align-items:center;gap:14px;padding:16px 18px;border-radius:18px;background:linear-gradient(135deg,#fff2ec,#fff);border:1px solid rgba(217,119,87,.3)}
+.free-ic{flex:none;width:44px;height:44px;border-radius:50%;display:grid;place-items:center;background:var(--coral-d)}
+.free-ic svg{width:22px;height:22px;stroke:#fff;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.free-item b{display:block;font-size:17px;font-weight:600;color:var(--ink);letter-spacing:-.01em}
+
+@media(max-width:560px){.free{grid-template-columns:1fr}}
 .rec{margin-top:32px}
 .rec p{display:inline-flex;align-items:center;gap:12px;padding:10px 22px;border-radius:99px;background:#fff2ec;border:1px solid rgba(217,119,87,.35);font-size:15px;color:#a4492a}
 .rec b{color:var(--coral-d);font-weight:700}
@@ -341,7 +348,7 @@ html{scroll-behavior:smooth}
 .voices h3{font-size:32px;font-weight:500;line-height:1.25;color:var(--ink)}
 .voices .past-grid{margin-top:32px}
 .voice-card{display:flex;flex-direction:column;overflow-wrap:anywhere}
-.voice-card img,.voice-noimg{width:100%;aspect-ratio:4/3;object-fit:cover;object-position:center 22%;border-radius:12px;border:1px solid #eee}
+.voice-card img,.voice-noimg{width:68%;margin:0 auto;aspect-ratio:1/1;object-fit:cover;object-position:center 22%;border-radius:12px;border:1px solid #eee}
 .voice-noimg{display:grid;place-items:center;font-size:64px;font-weight:700;color:#fff;background:linear-gradient(135deg,#2b3350,#5b6a9a)}
 .voice-head{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 8px 0}
 .voice-head .t{margin:0;min-width:0}

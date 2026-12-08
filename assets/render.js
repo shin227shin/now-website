@@ -251,8 +251,12 @@ function renderPast(c, root) {
     const link = li ? `<a class="who-li" href="${esc(li)}" target="_blank" rel="noopener">Linkedin<svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></a>` : '';
     return `<div class="who"><span class="who-id">${av}${txt}</span>${link}</div>`;
   };
+  // Label above the title: session name (default "Learn & Build Session") · held month ("2026-11" -> "Nov 2026")
+  const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+  const when = d => { const m = /^(\d{4})-(\d{2})$/.exec(d || ''); return m && MONTHS[+m[2] - 1] ? `${MONTHS[+m[2] - 1]} ${m[1]}` : ''; };
+  const kicker = s => [(s.session || '').trim() || 'Learn & Build Session', when(s.date)].filter(Boolean).join(' · ').toUpperCase();
   $('past-grid').innerHTML = list.map(s =>
-    `<div class="past-card"><a class="past-open" href="${esc(slideUrl(s.pdf))}" target="_blank" rel="noopener"><img src="${esc(slideUrl(s.thumb))}" alt="" loading="lazy"><div class="k">LEARN &amp; BUILD SESSION</div><div class="t">${esc(s.title)}</div></a>${who(s)}</div>`).join('');
+    `<div class="past-card"><a class="past-open" href="${esc(slideUrl(s.pdf))}" target="_blank" rel="noopener"><img src="${esc(slideUrl(s.thumb))}" alt="" loading="lazy"><div class="k">${esc(kicker(s))}</div><div class="t">${esc(s.title)}</div></a>${who(s)}</div>`).join('');
 }
 
 // Voices from members (Community): photo, management level, name, comment, country and LinkedIn. Hidden when there are none.
