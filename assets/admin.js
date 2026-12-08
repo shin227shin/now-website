@@ -377,6 +377,7 @@ function slidesSection() {
   const items = state.pastSlides.map((s, i) => `<div class="item">${itemHead(s.title, 'pastSlides', i)}
     <div class="slide-row"><img class="slide-thumb" src="${esc(/^(https?:|\/)/.test(s.thumb) ? s.thumb : '/' + s.thumb)}" alt="">
       <div class="slide-f">${text('Title', `pastSlides.${i}.title`)}
+        <div class="row">${text('Held in (month)', `pastSlides.${i}.date`, { type: 'month', hint: 'Shown above the title, e.g. Nov 2026.' })}${text('Session', `pastSlides.${i}.session`, { ph: 'Learn & Build Session', hint: 'Leave empty for Learn &amp; Build Session.' })}</div>
         <div class="row">${text('Presenter name', `pastSlides.${i}.name`)}${text('Country', `pastSlides.${i}.country`, { list: 'country-names' })}</div>
         ${text('LinkedIn URL', `pastSlides.${i}.linkedin`, { ph: 'https://www.linkedin.com/in/…', hint: 'Shown under the slide. Must start with https://' })}
         <div class="btns"><a class="btn" href="${esc(/^(https?:|\/)/.test(s.pdf) ? s.pdf : '/' + s.pdf)}" target="_blank" rel="noopener">Open PDF ↗</a>
