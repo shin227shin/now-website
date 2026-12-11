@@ -271,19 +271,73 @@ function renderPast(c, root) {
 // Voices from members (Community): photo, management level, name, comment, country and LinkedIn. Hidden when there are none.
 // Photos are stored inside the content as a small JPEG; only that or our own files are shown.
 const voicePhoto = u => /^(data:image\/jpeg;base64,|assets\/)/.test(u || '') ? u : '';
+// Small member cards: photo, level, name, country and the first line of the comment. Click one to see the whole card in a pop-up.
+const PIN_SVG = '<svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
+const LINK_SVG = '<svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg>';
+function voiceParts(v) {
+  const li = /^https:\/\//i.test(v.linkedin || '') ? v.linkedin : '';
+  const photo = voicePhoto(v.photo);
+  return {
+    pic: photo ? `<img src="${esc(photo)}" alt="${esc(v.name)}" loading="lazy">` : `<div class="voice-noimg">${esc([...(v.name || '?').trim()][0]?.toUpperCase() || '?')}</div>`,
+    level: v.level ? `<div class="k">${esc(v.level)}</div>` : '',
+    head: `<div class="voice-head"><div class="t">${esc(v.name)}</div>${li ? `<a class="who-li" href="${esc(li)}" target="_blank" rel="noopener">Linkedin${LINK_SVG}</a>` : ''}</div>`,
+    country: v.country ? `<span class="who-country">${PIN_SVG}${esc(v.country)}</span>` : ''
+  };
+}
+
+// The pop-up: fades and floats up in the middle of the screen; closes with ✕, Esc or a click outside
+function closeVoice() {
+  const vm = document.getElementById('voice-modal');
+  if (!vm || vm.hidden) return;
+  vm.classList.remove('show');
+  clearTimeout(vm._t);
+  vm._t = setTimeout(() => { vm.hidden = true; document.documentElement.classList.remove('vm-lock'); }, 280);
+  vm._opener?.focus?.();
+}
+function openVoice(v, opener) {
+  let vm = document.getElementById('voice-modal');
+  if (!vm) {
+    vm = document.createElement('div');
+    vm.id = 'voice-modal'; vm.className = 'vm'; vm.hidden = true;
+    vm.innerHTML = '<div class="vm-box" role="dialog" aria-modal="true" aria-label="Voice from a member"><button type="button" class="vm-x" aria-label="Close">×</button><div class="vm-body"></div></div>';
+    document.body.appendChild(vm);
+    vm.addEventListener('click', e => { if (e.target === vm || e.target.closest('.vm-x')) closeVoice(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') closeVoice(); });
+  }
+  const p = voiceParts(v);
+  vm.querySelector('.vm-body').innerHTML = `<div class="vm-head">${p.pic}<div class="voice-meta">${p.level}${p.head}${p.country}</div></div>${v.comment ? `<p class="vm-text">${esc(v.comment)}</p>` : ''}`;
+  vm._opener = opener;
+  clearTimeout(vm._t);
+  vm.hidden = false;
+  document.documentElement.classList.add('vm-lock');
+  vm.querySelector('.vm-box').scrollTop = 0;
+  requestAnimationFrame(() => requestAnimationFrame(() => { vm.classList.add('show'); vm.querySelector('.vm-x').focus({ preventScroll: true }); }));
+}
+
 function renderVoices(c, root) {
   const $ = id => root.getElementById ? root.getElementById(id) : root.querySelector('#' + id);
   const list = (c.voices || []).filter(v => v.name || v.comment);
   $('voices').style.display = list.length ? '' : 'none';
-  const pin = '<svg viewBox="0 0 24 24"><path d="M21 10c0 7-9 13-9 13S3 17 3 10a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>';
-  $('voices-grid').innerHTML = list.map(v => {
-    const li = /^https:\/\//i.test(v.linkedin || '') ? v.linkedin : '';
-    const photo = voicePhoto(v.photo);
-    const pic = photo ? `<img src="${esc(photo)}" alt="${esc(v.name)}" loading="lazy">` : `<div class="voice-noimg">${esc([...(v.name || '?').trim()][0]?.toUpperCase() || '?')}</div>`;
-    const link = li ? `<a class="who-li" href="${esc(li)}" target="_blank" rel="noopener">Linkedin<svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg></a>` : '';
-    const foot = v.country ? `<div class="who"><span class="who-country">${pin}${esc(v.country)}</span></div>` : '';
-    return `<div class="past-card voice-card">${pic}${v.level ? `<div class="k">${esc(v.level)}</div>` : ''}<div class="voice-head"><div class="t">${esc(v.name)}</div>${link}</div>${v.comment ? `<p class="voice-text">${esc(v.comment)}</p>` : ''}${foot}</div>`;
+  const grid = $('voices-grid');
+  grid._list = list;
+  grid.innerHTML = list.map((v, i) => {
+    const p = voiceParts(v);
+    const first = (v.comment || '').replace(/\s*\n+\s*/g, ' ').trim();
+    return `<div class="past-card voice-card" role="button" tabindex="0" aria-haspopup="dialog" data-i="${i}">${p.pic}<div class="voice-meta">${p.level}${p.head}${p.country}</div>${first ? `<p class="voice-text">${esc(first)}</p>` : ''}<span class="voice-more">Read more</span></div>`;
   }).join('');
+  // Up to three members fit on one row; more are laid out on two rows that scroll sideways
+  grid.classList.toggle('one-row', list.length <= 3);
+  if (!grid._bound) {
+    grid._bound = true;
+    const open = e => {
+      if (e.target.closest('a')) return; // the LinkedIn link works as a link
+      const card = e.target.closest('.voice-card');
+      const v = card && grid._list[Number(card.dataset.i)];
+      if (v) openVoice(v, card);
+    };
+    grid.addEventListener('click', open);
+    grid.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('voice-card')) { e.preventDefault(); open(e); } });
+  }
 }
 
 // "Latest" in the hero: up to three short items (date, text, optional link). Hidden when there are none.
