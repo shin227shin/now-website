@@ -96,6 +96,9 @@ async function loadContent() {
   return fetch(DEFAULT_URL, { cache: 'no-store' }).then(r => r.json());
 }
 function setContent(c, markSaved) {
+  c.news ??= [];
+  // The two Learn & Build cards show a "recorded" note by default (see render.js); put it in the field so it can be edited
+  (c.activities || []).forEach(a => { if (a.note === undefined && REC_NOTE_IDS.includes(a.id)) a.note = REC_NOTE; });
   c.voices ??= []; // older saved content has none
   c.pastSlides ??= clone(PAST_DEFAULT); // older saved content has none: start from the two original slides
   state = c;
@@ -232,6 +235,15 @@ function headerSection() {
     ${area('Text under the heading', 'header.tagline', { hint: MARKUP_HINT })}`);
 }
 
+function newsSection() {
+  const items = state.news.map((n, i) => `<div class="item">${itemHead((n.text || 'New item').split('\n')[0].slice(0, 40), 'news', i)}
+    <div class="row">${text('Date (optional)', `news.${i}.date`, { type: 'date', hint: 'Leave empty to show no date.' })}${text('Link (optional)', `news.${i}.link`, { ph: 'https://…', hint: 'Starts with https://. Leave empty for no link.' })}</div>
+    ${area('Text', `news.${i}.text`, { rows: 2, hint: 'One or two short lines. ' + MARKUP_HINT })}</div>`).join('');
+  return section('news', 'top', 'Latest Info (top of the page)', `${items}
+    <button type="button" class="add" data-act="add" data-list="news">+ Add news</button>
+    <div class="hint">Shown in a small “Latest Info” box at the right edge of the top screen (under the globe on narrow screens), in the order listed here (put the newest first). Only the first three are shown. With no items, the box is hidden.</div>`);
+}
+
 function countriesSection() {
   const rows = state.countries.map((x, i) => {
     const known = !!COUNTRIES[x.name];
@@ -283,6 +295,7 @@ function activitiesSection() {
       ${soon ? text('Coming-soon label', `${p}.statusLabel`, { ph: 'COMING SOON' }) : text('Small line under the title', `${p}.sub`, { ph: 'e.g. 45 MIN · EVERY OTHER SUNDAY' })}
       <div class="item-h"><span class="hint" style="flex:1;margin:0">Text shown as:</span>${btn('mode', 'activities', i, steps ? 'Switch to paragraph' : 'Switch to numbered steps', '')}</div>
       ${steps ? lines('Steps', `${p}.steps`, { hint: 'One step per line. ' + MARKUP_HINT.split('.')[0] + '.' }) : area('Text', `${p}.body`, { hint: MARKUP_HINT })}
+      ${area('Highlight note (optional)', `${p}.note`, { rows: 2, hint: 'A bold box inside the card, e.g. “Normally recorded”. First line is the headline. Leave empty for none.' })}
       ${select('Show session times from', `${p}.timesFrom`, links, { hint: 'Shows the JST / CET / IST times of a "Next Up" item on this card.' })}
       ${check('Show the “Casual Meetup” badge', `${p}.meetup`)}
       ${a.meetup ? text('Badge text', `${p}.meetupText`, { ph: 'After the session: Casual Meetup!!' }) : ''}
@@ -391,7 +404,7 @@ function renderEditor() {
   const ed = $('editor');
   const top = ed.scrollTop;
   const closed = [...ed.querySelectorAll('details:not([open])')].map(d => d.id);
-  ed.innerHTML = headerSection() + countriesSection() + activitiesSection() + scheduleSection() + voicesSection() + slidesSection() + joinSection();
+  ed.innerHTML = headerSection() + newsSection() + countriesSection() + activitiesSection() + scheduleSection() + voicesSection() + slidesSection() + joinSection();
   closed.forEach(id => $(id)?.removeAttribute('open'));
   ed.scrollTop = top;
   $('photo-file').addEventListener('change', uploadPhoto);
@@ -430,6 +443,7 @@ function renderLive() {
 // ---------- Editing ----------
 const NEW = {
   countries: () => ({ name: '', count: 1 }),
+  news: () => ({ date: new Date(Date.now() + 9 * 3600000).toISOString().slice(0, 10), text: '', link: '' }),
   voices: () => ({ name: '', level: '', country: '', comment: '', photo: '', linkedin: '' }),
   activities: () => ({ id: 'activity-' + Date.now(), icon: 'terminal', title: 'New activity', sub: '', body: '' }),
   schedule: () => ({ id: 'session-' + Date.now(), label: 'NEW SESSION', date: new Date(Date.now() + 9 * 3600000 + 7 * 86400000).toISOString().slice(0, 10), startJST: '20:00', durationMin: 45, repeatEveryDays: null }),
@@ -461,7 +475,7 @@ $('editor').addEventListener('input', e => {
   changed();
   // Some changes show or hide other fields
   if (el.tagName === 'SELECT' || el.type === 'checkbox') return renderEditor();
-  if (/^(activities\.\d+\.title|schedule\.\d+\.label|regions\.\d+\.label)$/.test(path)) el.closest('.item').querySelector('.item-h b').textContent = v || 'Untitled';
+  if (/^(activities\.\d+\.title|news\.\d+\.text|schedule\.\d+\.label|regions\.\d+\.label)$/.test(path)) el.closest('.item').querySelector('.item-h b').textContent = v || 'Untitled';
   if (/^schedule\.\d+\.(id|label)$/.test(path)) updateTitles();
 });
 // The "Show session times from" menus list the sessions by name

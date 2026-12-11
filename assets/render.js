@@ -149,6 +149,13 @@ function tbdNote(item) {
     : `<span>${md(lines[0] || '')}</span>`;
 }
 
+// Highlight note on a card ("note"). Content saved before this field existed has none for the two Learn & Build cards, so they get this one;
+// an empty note hides it.
+const REC_NOTE = "**Normally recorded**\nDon't worry if you can't join live! 👍";
+const REC_NOTE_IDS = ['learn-build', 'learn-build-americas'];
+const REC_ICON = '<svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><circle class="rd" cx="12" cy="12" r="3.6"/></svg>';
+const cardNote = a => a.note ?? (REC_NOTE_IDS.includes(a.id) ? REC_NOTE : '');
+
 function renderCard(a, c) {
   const soon = a.status === 'coming-soon';
   const icon = ICONS[a.icon] ? `<div class="ic"><svg viewBox="0 0 24 24">${ICONS[a.icon]}</svg></div>` : '';
@@ -161,8 +168,10 @@ function renderCard(a, c) {
   const start = item && (nextStart(item) || new Date(`${item.date}T${item.startJST}:00+09:00`));
   const times = start && !isNaN(start) ? `<div class="times">${timeRows(c, start, item.durationMin, item)}</div>`
     : item ? `<div class="times tbd"><span>TBD</span>${tbdNote(item)}</div>` : '';
+  const note = cardNote(a);
+  const noteHtml = note ? `<div class="rec-note"><span class="rec-ic">${REC_ICON}</span><p>${md(note)}</p></div>` : '';
   const meet = a.meetup ? `<div class="meet">${SPARKLE}${esc(a.meetupText || 'After the session: Casual Meetup!!')}</div>` : '';
-  return `<div class="card${soon ? ' soon' : ''}">${icon}<h3>${esc(a.title)}</h3>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}${body}${times}${meet}</div>`;
+  return `<div class="card${soon ? ' soon' : ''}">${icon}<h3>${esc(a.title)}</h3>${sub ? `<div class="sub">${esc(sub)}</div>` : ''}${body}${times}${noteHtml}${meet}</div>`;
 }
 
 // "8th November" on the calendar of the given zone (Japan by default; the page passes UTC)
@@ -277,6 +286,23 @@ function renderVoices(c, root) {
   }).join('');
 }
 
+// "Latest" in the hero: up to three short items (date, text, optional link). Hidden when there are none.
+const MONTHS_S = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+const newsUrl = u => /^(https:\/\/|assets\/|\/|#)/.test(u || '') ? u : '';
+function renderNews(c, root) {
+  const $ = id => root.getElementById ? root.getElementById(id) : root.querySelector('#' + id);
+  const list = (c.news || []).filter(n => (n.text || '').trim()).slice(0, 3);
+  $('news').style.display = list.length ? '' : 'none';
+  $('news-list').innerHTML = list.map(n => {
+    const d = /^(\d{4})-(\d{2})-(\d{2})$/.exec(n.date || '');
+    const date = d && MONTHS_S[+d[2] - 1] ? `${MONTHS_S[+d[2] - 1]} ${+d[3]}` : '';
+    const url = newsUrl(n.link);
+    const arrow = '<svg viewBox="0 0 24 24"><path d="M7 17L17 7M8 7h9v9"/></svg>';
+    const inner = `${date ? `<time>${esc(date)}</time>` : ''}<span class="news-t">${md(n.text)}</span>${url ? arrow : ''}`;
+    return url ? `<li><a href="${esc(url)}"${/^https:/.test(url) ? ' target="_blank" rel="noopener"' : ''}>${inner}</a></li>` : `<li><div>${inner}</div></li>`;
+  }).join('');
+}
+
 function renderPage(c, root = document) {
   const $ = id => root.getElementById ? root.getElementById(id) : root.querySelector('#' + id);
   const t = totals(c);
@@ -291,6 +317,7 @@ function renderPage(c, root = document) {
   renderMap(c);
   renderPast(c, root);
   renderVoices(c, root);
+  renderNews(c, root);
   $('intro-title').textContent = h.introTitle;
   $('tagline').innerHTML = md(h.tagline);
   $('chips').innerHTML = c.countries.map(x =>

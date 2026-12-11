@@ -28,6 +28,7 @@ function problems(c) {
       if (s.startJST && !/^\d{2}:\d{2}$/.test(s.startJST)) out.push(`"${s.label}": start time must look like 20:00.`);
     }
   }
+  if (c.news !== undefined && !Array.isArray(c.news)) out.push('news must be a list.');
   if (c.voices !== undefined && !Array.isArray(c.voices)) out.push('voices must be a list.');
   if (c.pastSlides !== undefined && !Array.isArray(c.pastSlides)) out.push('pastSlides must be a list.');
   if (Array.isArray(c.join?.requirements) === false) out.push('join.requirements must be a list.');
