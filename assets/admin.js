@@ -279,7 +279,7 @@ function voicesSection() {
     ${text('LinkedIn URL', `voices.${i}.linkedin`, { ph: 'https://www.linkedin.com/in/…', hint: 'Must start with https://' })}</div>`).join('');
   return section('voices', 'voices', 'Voices from members', `${items}
     <button type="button" class="add" data-act="add" data-list="voices">+ Add member</button>
-    <div class="hint">Shown as cards under the founding story. Only the name or the comment is needed: photo, LinkedIn, country and level can be left empty. Photos are cropped to a square and made smaller automatically. Until the first member is added, the site shows the founding quote from Vangelis here instead. More than three? The cards scroll sideways.</div>`);
+    <div class="hint">Shown as small cards under the founding story: photo, level, name, country and only the first line of the comment. Clicking a card opens a pop-up with the whole comment. Only the name or the comment is needed: photo, LinkedIn, country and level can be left empty. Photos are cropped to a square and made smaller automatically. Until the first member is added, the site shows the founding quote from Vangelis here instead. More than three? They are laid out on two rows that scroll sideways.</div>`);
 }
 
 function activitiesSection() {
