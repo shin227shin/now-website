@@ -293,5 +293,17 @@
       "country": "Japan",
       "linkedin": "https://www.linkedin.com/in/shintaro-yasuda-6738602a9/"
     }
+  ],
+  "news": [
+    {
+      "date": "2026-12-10",
+      "text": "**Voices from members** is now live in the Community section.",
+      "link": "#community"
+    },
+    {
+      "date": "2026-12-08",
+      "text": "Past session slides now show the date and session name.",
+      "link": "#past"
+    }
   ]
 }
